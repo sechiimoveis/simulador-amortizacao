@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Simulador de Amortização Sechi Imóveis (SAC e PRICE)</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img class="brandLogo" src="./sechi-logo.png" alt="Sechi Imóveis" />
+      <div class="title">Simulador de Amortização de Empréstimos e Financiamento</div>
+    </div>
+    <div class="actions">
+      <button id="btnPrint" class="btn ghost">Salvar simulação (PDF)</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h1>Simulador de Amortização de Empréstimos e Financiamento: Tabela SAC e Tabela Price</h1>
+      <p class="muted">
+        Calcule amortizações em financiamentos de forma rápida e simples, utilizando os sistemas de amortização <b>SAC</b> e <b>Price</b>.
+      </p>
+
+      <div class="grid form">
+        <div class="field">
+          <label>Valor do empréstimo (R$) <span class="req">*</span></label>
+          <input id="principal" type="text" inputmode="decimal" placeholder="Ex: 118.310,51" />
+        </div>
+
+        <div class="field">
+          <label>Data de início <span class="req">*</span></label>
+          <input id="startDate" type="date" />
+        </div>
+
+        <div class="field">
+          <label>Sistema de amortização <span class="req">*</span></label>
+          <select id="system">
+            <option value="PRICE">Tabela Price - parcelas fixas</option>
+            <option value="SAC">Tabela SAC - parcelas decrescentes</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Taxa de juros (%) <span class="req">*</span></label>
+          <input id="rate" type="text" inputmode="decimal" placeholder="Ex: 4,75" />
+        </div>
+
+        <div class="field">
+          <label>Juros <span class="req">*</span></label>
+          <select id="ratePeriod">
+            <option value="ANUAL">Anual (a.a.)</option>
+            <option value="MENSAL">Mensal (a.m.)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Quantidade de parcelas <span class="req">*</span></label>
+          <input id="n" type="number" min="1" step="1" placeholder="Ex: 420" />
+        </div>
+
+        <div class="field">
+          <label>Nome completo</label>
+          <input id="name" type="text" placeholder="(opcional)" />
+        </div>
+
+        <div class="field">
+          <label>E-mail</label>
+          <input id="email" type="email" placeholder="(opcional)" />
+        </div>
+
+        <div class="field">
+          <label>WhatsApp</label>
+          <input id="phone" type="tel" placeholder="(opcional)" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="note muted">
+          Observações: Trata-se de simulação, sujeita à análise de crédito. As condições de financiamento podem ser alteradas a qualquer tempo, sem aviso prévio. Operacionais, impostos e cartório não inclusos.
+        </div>
+        <button id="btnSimulate" class="btn primary">Simular</button>
+      </div>
+    </section>
+
+    <section id="plansCard" class="card">
+      <div class="row between">
+        <h2>Plano de amortização</h2>
+        <div class="row">
+          <button id="btnAddPlan" class="btn success">+ Adicionar plano</button>
+          <button id="btnClearPlans" class="btn ghost">Limpar planos</button>
+        </div>
+      </div>
+
+      <div id="plansList" class="plansList muted">
+        Nenhuma amortização extra adicionada.
+      </div>
+    </section>
+
+    <section id="resultCard" class="card hidden">
+      <div class="row between">
+        <h2>Resumo do resultado</h2>
+      </div>
+
+      <div id="headline" class="headline hidden"></div>
+
+      <div class="twoCols">
+        <div class="subcard">
+          <h3>Sem antecipação de pagamento</h3>
+          <div class="kv" id="kvBase"></div>
+        </div>
+
+        <div class="subcard">
+          <h3>Com antecipação de pagamento</h3>
+          <div class="kv" id="kvExtra"></div>
+        </div>
+      </div>
+
+      <div class="twoCols charts">
+        <div class="subcard">
+          <canvas id="pieBase" height="220"></canvas>
+          <canvas id="lineBase" height="180"></canvas>
+        </div>
+        <div class="subcard">
+          <canvas id="pieExtra" height="220"></canvas>
+          <canvas id="lineExtra" height="180"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section id="detailCard" class="card hidden">
+      <div class="row between">
+        <h2>Resultado detalhado</h2>
+        <div class="row">
+          <div class="tabs">
+            <button class="tab active" data-tab="BASE">Sem antecipação</button>
+            <button class="tab" data-tab="EXTRA">Com antecipação</button>
+          </div>
+          <select id="viewMode">
+            <option value="ANUAL">Visão anual</option>
+            <option value="MENSAL">Visão mensal</option>
+          </select>
+          <button id="btnDownloadCsv" class="btn ghost">Baixar CSV</button>
+        </div>
+      </div>
+
+      <div class="tableWrap">
+        <table id="detailTable">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal -->
+  <div id="modalBackdrop" class="backdrop hidden"></div>
+  <div id="planModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modalHeader">
+      <div class="modalTitle">Novo plano de amortização</div>
+    </div>
+    <div class="modalBody">
+      <div class="field">
+        <label>Valor da amortização <span class="req">*</span></label>
+        <input id="planAmount" type="text" inputmode="decimal" placeholder="Ex: 5.000,00" />
+      </div>
+
+      <div class="field">
+        <label>Quer amortizar no prazo ou na parcela?</label>
+        <div class="seg">
+          <button class="segBtn active" data-seg="planMode" data-value="PRAZO">Prazo</button>
+          <button class="segBtn" data-seg="planMode" data-value="PARCELA">Parcela</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Frequência da amortização:</label>
+        <div class="seg">
+          <button class="segBtn active" data-seg="planFreq" data-value="UMA">Uma vez</button>
+          <button class="segBtn" data-seg="planFreq" data-value="MULTI">Múltiplas vezes</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Repetir amortização a cada:</label>
+        <div class="stepper">
+          <button type="button" class="step" data-step="-1">−</button>
+          <input id="planEvery" type="number" min="1" step="1" value="12" />
+          <span class="muted">meses</span>
+          <button type="button" class="step" data-step="1">+</button>
+        </div>
+      </div>
+
+      <div class="grid two">
+        <div class="field">
+          <label>Após a parcela <span class="req">*</span></label>
+          <input id="planFrom" type="number" min="1" step="1" placeholder="Ex: 1" />
+        </div>
+        <div class="field">
+          <label>Até a parcela <span class="req">*</span></label>
+          <input id="planTo" type="number" min="1" step="1" placeholder="Ex: 420" />
+        </div>
+      </div>
+    </div>
+    <div class="modalFooter">
+      <button id="btnCancelPlan" class="btn ghost">Cancelar</button>
+      <button id="btnSavePlan" class="btn success">Salvar</button>
+    </div>
+  </div>
+
+  <footer class="footer muted">
+    Feito para hospedagem gratuita (site estático). Os resultados são estimativas e podem divergir das regras de bancos/contratos.
+  </footer>
+</body>
+</html>
